@@ -23,9 +23,14 @@ def compute_summary(df):
         DataFrame containing count, mean, median, std, min, max
         for each numeric column. Save the result to output/summary.csv.
     """
-    # TODO: Compute descriptive statistics (count, mean, median, std, min, max)
-    #       for all numeric columns and save to output/summary.csv
-    pass
+    # Select numeric columns
+    num_df = df.select_dtypes(include=[np.number])
+    
+    # Compute descriptive statistics for all numeric columns
+    summary = num_df.agg(['count', 'mean', 'median', 'std', 'min', 'max'])
+    summary.to_csv("output/summary.csv")
+    
+    return summary
 
 
 def plot_distributions(df, columns, output_path):
@@ -39,9 +44,18 @@ def plot_distributions(df, columns, output_path):
     Returns:
         None — saves the figure to output_path
     """
-    # TODO: Create a 2x2 figure with sns.histplot (KDE overlay) for each column
-    #       Add titles, labels, and tight layout before saving
-    pass
+    fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+    axes = axes.flatten()
+    
+    for i, col in enumerate(columns):
+        if i >= 4:
+            break
+        sns.histplot(data=df, x=col, kde=True, ax=axes[i])
+        axes[i].set_title(f"Distribution of {col}")
+        
+    plt.tight_layout()
+    plt.savefig(output_path)
+    plt.close()
 
 
 def plot_correlation(df, output_path):
@@ -54,19 +68,39 @@ def plot_correlation(df, output_path):
     Returns:
         None — saves the figure to output_path
     """
-    # TODO: Compute the correlation matrix for numeric columns and
-    #       visualize it as an annotated Seaborn heatmap
-    pass
+    num_df = df.select_dtypes(include=[np.number])
+    corr = num_df.corr(method='pearson')
+    
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(corr, annot=True, cmap='coolwarm', fmt=".2f", square=True)
+    plt.title("Correlation Heatmap")
+    plt.tight_layout()
+    plt.savefig(output_path)
+    plt.close()
 
 
 def main():
     """Load data, compute summary, and generate all plots."""
     os.makedirs("output", exist_ok=True)
 
-    # TODO: Load the CSV from data/sample_sales.csv
-    # TODO: Call compute_summary and save the result
-    # TODO: Choose 4 numeric-friendly columns and call plot_distributions
-    # TODO: Call plot_correlation
+    # Load the CSV
+    df = pd.read_csv("data/sample_sales.csv")
+    
+    # Add extra numeric columns to have 4 for the plot
+    if 'total_sales' not in df.columns:
+        df['total_sales'] = df['quantity'] * df['unit_price']
+    if 'month' not in df.columns:
+        df['month'] = pd.to_datetime(df['date']).dt.month
+    
+    # Compute summary
+    compute_summary(df)
+    
+    # Generate distribution plots for 4 numeric columns
+    columns_to_plot = ['quantity', 'unit_price', 'total_sales', 'month']
+    plot_distributions(df, columns_to_plot, "output/distributions.png")
+    
+    # Generate correlation heatmap
+    plot_correlation(df, "output/correlation.png")
 
 
 if __name__ == "__main__":
